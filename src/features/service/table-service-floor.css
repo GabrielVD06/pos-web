@@ -1,0 +1,62 @@
+.table-floor-canvas {
+  position: relative;
+  min-height: 420px;
+  height: min(62vh, 560px);
+  border-radius: var(--mantine-radius-md);
+  border: 1px dashed var(--mantine-color-gray-4);
+  background: var(--mantine-color-gray-0);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.table-floor-canvas--editing {
+  border-color: var(--mantine-color-orange-4);
+  background: var(--mantine-color-orange-0);
+}
+
+.table-floor-chip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 72px;
+  max-width: 120px;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--mantine-radius-md);
+  border: 2px solid;
+  background: var(--mantine-color-white);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
+  text-align: center;
+  z-index: 1;
+}
+
+.table-floor-canvas--editing .table-floor-chip {
+  cursor: grab;
+  z-index: 2;
+}
+
+.table-floor-canvas--editing .table-floor-chip:active {
+  cursor: grabbing;
+  z-index: 3;
+}
+
+.table-floor-chip__code {
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.table-floor-chip__meta {
+  font-size: 0.7rem;
+  color: var(--mantine-color-dimmed);
+  margin-top: 2px;
+}
+
+.table-floor-unplaced {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid var(--mantine-color-gray-3);
+  background: var(--mantine-color-gray-0);
+}

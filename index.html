@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <script>
+      try {
+        var prefsRaw = localStorage.getItem('pos-preferences');
+        var prefsState = prefsRaw ? JSON.parse(prefsRaw).state : null;
+        var brandTheme = (prefsState && prefsState.brandTheme) || 'operations';
+        document.documentElement.setAttribute('data-app-theme', brandTheme);
+
+        // App prefs are the source of truth; keep Mantine's key aligned to avoid boot flicker.
+        var preference = (prefsState && prefsState.colorScheme) || 'auto';
+        if (preference !== 'light' && preference !== 'dark' && preference !== 'auto') {
+          preference = 'auto';
+        }
+        localStorage.setItem('mantine-color-scheme-value', preference);
+
+        var scheme =
+          preference === 'auto'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+            : preference;
+        document.documentElement.setAttribute('data-mantine-color-scheme', scheme);
+      } catch (e) {}
+    </script>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/host-logo.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="application-name" content="POS" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="POS" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>POS</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

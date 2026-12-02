@@ -58,9 +58,21 @@ const emptyBilling = {
   requirePriorDayCloseBeforeNewShift: false,
   tiqueterasEnabled: false,
   barcodesEnabled: true,
+  productCodeFormat: '0',
   breBKey: '',
   breBKeyType: null as string | null,
 }
+
+const PRODUCT_CODE_FORMAT_OPTIONS = [
+  {
+    value: '0',
+    label: 'Código de barras (1D)',
+  },
+  {
+    value: '1',
+    label: 'Código QR',
+  },
+]
 
 const BREB_KEY_TYPES = [
   { value: '1', label: 'Identificación' },
@@ -164,6 +176,7 @@ export function TenantSettingsPage() {
         requirePriorDayCloseBeforeNewShift: s.requirePriorDayCloseBeforeNewShift === true,
         tiqueterasEnabled: s.tiqueterasEnabled === true,
         barcodesEnabled: s.barcodesEnabled !== false,
+        productCodeFormat: s.productCodeFormat === 1 ? '1' : '0',
         breBKey: s.breBKey ?? '',
         breBKeyType: s.breBKeyType != null ? String(s.breBKeyType) : null,
       })
@@ -204,6 +217,7 @@ export function TenantSettingsPage() {
         requirePriorDayCloseBeforeNewShift: form.values.requirePriorDayCloseBeforeNewShift === true,
         tiqueterasEnabled: form.values.tiqueterasEnabled === true,
         barcodesEnabled: form.values.barcodesEnabled === true,
+        productCodeFormat: Number(form.values.productCodeFormat) === 1 ? 1 : 0,
         breBKey: form.values.breBKey.trim() || null,
         breBKeyType: form.values.breBKey.trim()
           ? form.values.breBKeyType
@@ -420,22 +434,31 @@ export function TenantSettingsPage() {
       <Stack id="barcodes" gap="xs">
         <Title order={5}>Códigos de barras / QR</Title>
         <Switch
-          label="Habilitar códigos de barras / QR"
-          description="Muestra el campo en Productos y el escáner en pedidos/producción. Al activar o guardar con esta opción, se generan códigos solo para productos que aún no tienen (no se cambian los ya impresos). Los productos nuevos reciben código al crearlos."
+          label="Habilitar códigos de producto"
+          description="Muestra el campo en Productos y el escáner en Venta. Al activar o guardar, se generan códigos solo para productos que aún no tienen (no se cambian los ya impresos)."
           checked={form.values.barcodesEnabled}
           onChange={(e) => form.setFieldValue('barcodesEnabled', e.currentTarget.checked)}
         />
         {form.values.barcodesEnabled ? (
-          <Button
-            type="button"
-            variant="light"
-            leftSection={<IconPdf size={16} stroke={1.75} />}
-            loading={labelsPdfMutation.isPending}
-            onClick={() => labelsPdfMutation.mutate()}
-            style={{ alignSelf: 'flex-start', minHeight: 44 }}
-          >
-            Descargar etiquetas PDF (6×4)
-          </Button>
+          <>
+            <Select
+              label="Formato de escaneo"
+              description="Define el tipo de código y el recuadro de la cámara: barras = rectángulo horizontal; QR = cuadrado."
+              data={PRODUCT_CODE_FORMAT_OPTIONS}
+              value={form.values.productCodeFormat}
+              onChange={(value) => form.setFieldValue('productCodeFormat', value ?? '0')}
+            />
+            <Button
+              type="button"
+              variant="light"
+              leftSection={<IconPdf size={16} stroke={1.75} />}
+              loading={labelsPdfMutation.isPending}
+              onClick={() => labelsPdfMutation.mutate()}
+              style={{ alignSelf: 'flex-start', minHeight: 44 }}
+            >
+              Descargar etiquetas PDF (6×4)
+            </Button>
+          </>
         ) : null}
       </Stack>
 

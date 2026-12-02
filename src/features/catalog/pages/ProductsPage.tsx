@@ -1,12 +1,14 @@
 import {
   ActionIcon,
   Alert,
+  Autocomplete,
   Box,
   Button,
   FileInput,
   Group,
   NumberInput,
   Select,
+  SimpleGrid,
   Stack,
   Switch,
   Text,
@@ -27,7 +29,9 @@ import type {
   ProductBundle,
   ProductListItem,
   ProductRecipe,
+  ProductSpecifications,
   ProductType,
+  ProductTypeAttribute,
   TenantSettings,
 } from '../../../api/types'
 import { useStockControlMode } from '../../../hooks/useStockControlMode'
@@ -101,6 +105,7 @@ export function ProductsPage() {
     staleTime: 60_000,
   })
   const barcodesEnabled = settingsQuery.data?.barcodesEnabled !== false
+  const codeFormat = settingsQuery.data?.productCodeFormat === 1 ? 'qr' : 'barcode'
 
   const ingredientsQuery = useQuery({
     queryKey: ['ingredients', 'options'],
@@ -172,6 +177,23 @@ export function ProductsPage() {
   const isBundle = form.values.compositionType === String(EProductType.Bundle)
   const editingItem = drawer !== 'create' && drawer ? drawer : null
 
+  const [specValues, setSpecValues] = useState<Record<string, string>>({})
+  const specTypeId = drawer ? form.values.productTypeId : ''
+  const specDefsQuery = useQuery({
+    queryKey: ['productTypeAttributes', specTypeId],
+    enabled: Boolean(specTypeId),
+    queryFn: async () => {
+      const { data } = await api.get<ProductTypeAttribute[]>(
+        `/api/catalog-attributes/product-types/${specTypeId}`,
+      )
+      return data
+    },
+  })
+  const specDefs = useMemo(
+    () => (specTypeId ? (specDefsQuery.data ?? []).filter((a) => !a.isVariant) : []),
+    [specTypeId, specDefsQuery.data],
+  )
+
   const componentProductOptions = useMemo(() => {
     const excludeId = editingItem?.id
     return (
@@ -242,6 +264,7 @@ export function ProductsPage() {
 
   const openCreate = () => {
     resetImageState()
+    setSpecValues({})
     setBundleLines([{ componentProductId: '', quantity: 1 }])
     form.setValues({
       name: '',
@@ -275,6 +298,15 @@ export function ProductsPage() {
 
   const openEdit = async (item: ProductListItem) => {
     resetImageState()
+    setSpecValues({})
+    void api
+      .get<ProductSpecifications>(`/api/product-specifications/${item.id}`)
+      .then(({ data }) =>
+        setSpecValues(
+          Object.fromEntries(data.specifications.map((s) => [s.catalogAttributeId, s.value ?? ''])),
+        ),
+      )
+      .catch(() => setSpecValues({}))
     let resaleIngredientId = ''
     let resaleQuantity = 1
     let nextBundleLines: BundleLineForm[] = [{ componentProductId: '', quantity: 1 }]
@@ -395,6 +427,13 @@ export function ProductsPage() {
         await removeProductImage(product.id)
       } else if (imageFile) {
         await uploadProductImage(product.id, imageFile)
+      }
+
+      if (specDefs.length > 0) {
+        await api.put(
+          `/api/product-specifications/${product.id}`,
+          specDefs.map((s) => ({ catalogAttributeId: s.catalogAttributeId, value: specValues[s.catalogAttributeId] ?? '' })),
+        )
       }
 
       return product
@@ -640,6 +679,7 @@ export function ProductsPage() {
                 productName={form.values.name}
                 barcode={form.values.barcode}
                 savedBarcode={drawer && drawer !== 'create' ? drawer.barcode : null}
+                codeFormat={codeFormat}
                 onBarcodeChange={(next) => form.setFieldValue('barcode', next)}
               />
             ) : null}
@@ -793,13 +833,47 @@ export function ProductsPage() {
                 opcional si lo necesita en reportes.
               </Alert>
             )}
-            <TextInput label="SKU" {...form.getInputProps('sku')} />
+            <TextInput
+              label="SKU"
+              description="Referencia interna opcional (no sustituye el código de barras de venta)."
+              {...form.getInputProps('sku')}
+            />
             <TextInput label="Marca" {...form.getInputProps('brand')} />
-            <Group grow>
-              <TextInput label="Unidad" placeholder="und, par, m, kg" {...form.getInputProps('unitOfMeasure')} />
-              <TextInput label="Talla" {...form.getInputProps('size')} />
-              <TextInput label="Color" {...form.getInputProps('color')} />
-            </Group>
+            {editingItem?.productModelId ? (
+              <Alert variant="light" color="blue" title={`Variante: ${editingItem.variantLabel ?? ''}`}>
+                Este producto es una variante de un modelo. Nombre, marca, IVA y precio base se administran
+                desde{' '}
+                <Link to={`/product-models/${editingItem.productModelId}`}>el modelo</Link>; aquí puede ajustar
+                código, stock o imagen.
+              </Alert>
+            ) : (
+              <Alert variant="light" color="gray" title="¿Llega en varias tallas, colores o medidas?">
+                Créelo en <Link to="/product-models">Modelos y variantes</Link>: se genera una variante por
+                combinación (Color × Talla, Medida × Material), cada una con su código de fábrica y su stock.
+              </Alert>
+            )}
+            <TextInput label="Unidad" placeholder="und, par, m, kg" {...form.getInputProps('unitOfMeasure')} />
+            {specDefs.length > 0 ? (
+              <Stack gap={6}>
+                <Text size="sm" fw={500}>
+                  Especificaciones
+                </Text>
+                <SimpleGrid cols={2} spacing="xs">
+                  {specDefs.map((spec) => (
+                    <Autocomplete
+                      key={spec.catalogAttributeId}
+                      label={spec.name}
+                      data={spec.values.filter((v) => v.isActive).map((v) => v.value)}
+                      value={specValues[spec.catalogAttributeId] ?? ''}
+                      onChange={(value) =>
+                        setSpecValues((current) => ({ ...current, [spec.catalogAttributeId]: value }))
+                      }
+                      comboboxProps={formDrawerSelectComboboxProps}
+                    />
+                  ))}
+                </SimpleGrid>
+              </Stack>
+            ) : null}
             <Group grow>
               <NumberInput label="IVA incluido (%)" min={0} max={100} decimalScale={2} {...form.getInputProps('taxPercent')} />
               <NumberInput label="Stock" min={0} decimalScale={4} {...form.getInputProps('stockQuantity')} />

@@ -69,6 +69,7 @@ export function ProductProductionsPage() {
     staleTime: 60_000,
   })
   const barcodesEnabled = settingsQuery.data?.barcodesEnabled !== false
+  const codeFormat = settingsQuery.data?.productCodeFormat === 1 ? 'qr' : 'barcode'
 
   const productsQuery = useQuery({
     queryKey: ['products', 'production-options'],
@@ -350,6 +351,7 @@ export function ProductProductionsPage() {
 
             {barcodesEnabled ? (
               <BarcodeCapture
+                codeFormat={codeFormat}
                 disabled={!canCreate || saveMutation.isPending}
                 onCode={(code) => {
                   void applyBarcodeToDraft(code)

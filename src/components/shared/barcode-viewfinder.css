@@ -48,6 +48,35 @@
   pointer-events: none;
 }
 
+/* 1D barcodes: wide horizontal focus box */
+.barcode-viewfinder__frame--barcode {
+  width: 88%;
+  max-width: 360px;
+  aspect-ratio: 2.4 / 1;
+  border-radius: 10px;
+}
+
+.barcode-viewfinder__frame--barcode .barcode-viewfinder__corner {
+  width: 14px;
+  height: 14px;
+}
+
+.barcode-viewfinder__frame--barcode .barcode-viewfinder__corner--tl {
+  border-radius: 10px 0 0 0;
+}
+
+.barcode-viewfinder__frame--barcode .barcode-viewfinder__corner--tr {
+  border-radius: 0 10px 0 0;
+}
+
+.barcode-viewfinder__frame--barcode .barcode-viewfinder__corner--bl {
+  border-radius: 0 0 0 10px;
+}
+
+.barcode-viewfinder__frame--barcode .barcode-viewfinder__corner--br {
+  border-radius: 0 0 10px 0;
+}
+
 .barcode-viewfinder__corner {
   position: absolute;
   width: 18px;

@@ -96,6 +96,101 @@ export type ProductListItem = {
   isLunchTicketRedeemable?: boolean
   /** Finished-goods units when tenant uses ProductUnits stock mode. */
   stockQuantity?: number
+  /** Set when the product is a variant of a model (e.g. Azul / M). */
+  productModelId?: string | null
+  variantLabel?: string | null
+  usesModelPrice?: boolean
+}
+
+export type CatalogAttributeValue = {
+  id: string
+  value: string
+  colorHex: string | null
+  sortOrder: number
+  isActive: boolean
+}
+
+export type CatalogAttribute = {
+  id: string
+  name: string
+  sortOrder: number
+  isActive: boolean
+  values: CatalogAttributeValue[]
+  productTypeNames: string[]
+}
+
+export type ProductTypeAttribute = {
+  catalogAttributeId: string
+  name: string
+  isVariant: boolean
+  sortOrder: number
+  values: CatalogAttributeValue[]
+}
+
+export type ProductModelListItem = {
+  id: string
+  name: string
+  brand: string | null
+  productTypeId: string
+  productTypeName: string
+  basePrice: number
+  taxPercent: number
+  isActive: boolean
+  variantCount: number
+  outOfStockCount: number
+  withoutBarcodeCount: number
+  totalStock: number
+}
+
+export type ProductVariant = {
+  productId: string
+  name: string
+  variantLabel: string | null
+  barcode: string | null
+  sku: string | null
+  usesModelPrice: boolean
+  unitPrice: number
+  stockQuantity: number
+  minStockQuantity: number
+  isActive: boolean
+  /** Variant attribute id → value id. */
+  valueIds: Record<string, string>
+}
+
+export type ProductModelDetail = {
+  id: string
+  name: string
+  description: string | null
+  brand: string | null
+  unitOfMeasure: string
+  productTypeId: string
+  productTypeName: string
+  basePrice: number
+  taxPercent: number
+  isActive: boolean
+  variantAttributes: ProductTypeAttribute[]
+  variants: ProductVariant[]
+}
+
+export type GenerateVariantsResult = {
+  created: number
+  skipped: number
+  model: ProductModelDetail
+}
+
+export type ProductSpecification = {
+  catalogAttributeId: string
+  name: string
+  value: string | null
+  suggestions: string[]
+}
+
+export type ProductSpecifications = {
+  productId: string
+  productModelId: string | null
+  productModelName: string | null
+  variantLabel: string | null
+  specifications: ProductSpecification[]
 }
 
 export type ProductMenu = {
@@ -541,6 +636,8 @@ export type TenantSettings = {
   tiqueterasEnabled: boolean
   /** When true, barcode/QR capture and product labels are available. Default true. */
   barcodesEnabled?: boolean
+  /** 0 Barcode (1D rectangle), 1 QR (square). Default 0. */
+  productCodeFormat?: number
   /** Set after saving settings when missing product barcodes were auto-assigned. */
   productBarcodesAssigned?: number
   breBKey: string | null

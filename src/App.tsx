@@ -7,6 +7,9 @@ import { RegisterPage } from './features/auth/pages/RegisterPage'
 import { ProductTypesPage } from './features/catalog/pages/ProductTypesPage'
 import { ProductRecipePage } from './features/catalog/pages/ProductRecipePage'
 import { ProductsPage } from './features/catalog/pages/ProductsPage'
+import { CatalogAttributesPage } from './features/catalog/pages/CatalogAttributesPage'
+import { ProductModelsPage } from './features/catalog/pages/ProductModelsPage'
+import { ProductModelDetailPage } from './features/catalog/pages/ProductModelDetailPage'
 import { CustomersPage } from './features/crm/pages/CustomersPage'
 import { DashboardPage } from './features/dashboard/pages/DashboardPage'
 import { DashboardSettingsPage } from './features/dashboard/pages/DashboardSettingsPage'
@@ -58,6 +61,9 @@ export default function App() {
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/:productId/recipe" element={<ProductRecipePage />} />
             <Route path="/product-types" element={<ProductTypesPage />} />
+            <Route path="/catalog-attributes" element={<CatalogAttributesPage />} />
+            <Route path="/product-models" element={<ProductModelsPage />} />
+            <Route path="/product-models/:modelId" element={<ProductModelDetailPage />} />
             <Route path="/providers" element={<ProvidersPage />} />
             <Route path="/purchases" element={<PurchasesPage />} />
             <Route path="/purchases/new" element={<PurchaseCreatePage />} />

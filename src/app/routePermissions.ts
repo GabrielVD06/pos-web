@@ -55,6 +55,8 @@ export const ROUTE_PERMISSIONS: Record<string, FeatureCode> = {
   '/products': FeatureCodes.catalogProducts,
   '/tiqueteras': FeatureCodes.paymentsCheckout,
   '/product-types': FeatureCodes.catalogProductTypes,
+  '/catalog-attributes': FeatureCodes.catalogProductTypes,
+  '/product-models': FeatureCodes.catalogProducts,
   '/ingredient-categories': FeatureCodes.catalogIngredientCategories,
   '/ingredients': FeatureCodes.catalogIngredients,
   '/ingredient-movement-types': FeatureCodes.inventoryIngredientMovementTypes,
@@ -88,6 +90,10 @@ export function resolveRoutePermission(pathname: string): FeatureCode | null {
   }
 
   if (pathname.startsWith('/products/') && pathname.endsWith('/recipe')) {
+    return FeatureCodes.catalogProducts
+  }
+
+  if (pathname.startsWith('/product-models/')) {
     return FeatureCodes.catalogProducts
   }
 

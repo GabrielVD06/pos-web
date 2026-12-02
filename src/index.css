@@ -62,6 +62,12 @@ body {
  * Prefer data-mantine-color-scheme selectors for critical paints.
  */
 .app-shell-header {
+  /* Keep pinned while scrolling (AppShell mode=fixed); do not override to relative. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
   background-color: var(--mantine-color-body);
   background-image: none;
   border-bottom-width: 2px;
@@ -788,7 +794,7 @@ body {
  * Keep shapes crisp: no box-shadow “baubles” (they looked like a UI glitch).
  */
 :root[data-season='christmas'] .app-shell-header {
-  position: relative;
+  /* Keep position:fixed from .app-shell-header — relative broke sticky scroll. */
   /* Swap the brand border for a clear festive ribbon */
   border-bottom-width: 0;
 }

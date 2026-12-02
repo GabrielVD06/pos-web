@@ -8,6 +8,8 @@ import { startCroppedLiveScan } from '../../lib/barcodeLiveScan'
 import { attachPinchZoom, stepZoom, ZOOM_MAX, ZOOM_MIN } from '../../lib/digitalZoom'
 import './barcode-viewfinder.css'
 
+export type ProductCodeScanFormat = 'barcode' | 'qr'
+
 type Props = {
   /** Called with a normalized barcode read by the camera or from a photo. */
   onCode: (code: string) => void
@@ -19,20 +21,31 @@ type Props = {
    * Leave false to keep the camera open for the next codes.
    */
   closeOnSuccess?: boolean
+  /**
+   * Preferred symbology from tenant settings.
+   * barcode → wide rectangle + 1D formats; qr → square + QR.
+   */
+  codeFormat?: ProductCodeScanFormat
 }
 
-function createCodeReader() {
+const BARCODE_FORMATS = [
+  BarcodeFormat.EAN_13,
+  BarcodeFormat.EAN_8,
+  BarcodeFormat.UPC_A,
+  BarcodeFormat.UPC_E,
+  BarcodeFormat.CODE_128,
+  BarcodeFormat.CODE_39,
+  BarcodeFormat.ITF,
+]
+
+const QR_FORMATS = [BarcodeFormat.QR_CODE]
+
+function createCodeReader(codeFormat: ProductCodeScanFormat) {
   const hints = new Map<DecodeHintType, unknown>()
-  hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-    BarcodeFormat.QR_CODE,
-    BarcodeFormat.EAN_13,
-    BarcodeFormat.EAN_8,
-    BarcodeFormat.UPC_A,
-    BarcodeFormat.UPC_E,
-    BarcodeFormat.CODE_128,
-    BarcodeFormat.CODE_39,
-    BarcodeFormat.ITF,
-  ])
+  hints.set(
+    DecodeHintType.POSSIBLE_FORMATS,
+    codeFormat === 'qr' ? QR_FORMATS : BARCODE_FORMATS,
+  )
   hints.set(DecodeHintType.TRY_HARDER, true)
   return new BrowserMultiFormatReader(hints, {
     delayBetweenScanAttempts: 120,
@@ -63,6 +76,7 @@ export function BarcodeCapture({
   disabled = false,
   size = 'sm',
   closeOnSuccess = false,
+  codeFormat = 'barcode',
 }: Props) {
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
@@ -82,6 +96,9 @@ export function BarcodeCapture({
   disabledRef.current = disabled
   const closeOnSuccessRef = useRef(closeOnSuccess)
   closeOnSuccessRef.current = closeOnSuccess
+  const codeFormatRef = useRef(codeFormat)
+  codeFormatRef.current = codeFormat
+  const isQr = codeFormat === 'qr'
 
   const changeZoom = (next: number) => {
     zoomRef.current = next
@@ -114,13 +131,16 @@ export function BarcodeCapture({
     if (!file) return
     const url = URL.createObjectURL(file)
     try {
-      const reader = createCodeReader()
+      const reader = createCodeReader(codeFormatRef.current)
       const result = await reader.decodeFromImageUrl(url)
       emitCode(result.getText(), 'photo')
     } catch {
       notifications.show({
         title: 'No se leyó el código',
-        message: 'Pruebe con el PNG descargado desde Productos (etiqueta) a buena luz y sin recortar el QR.',
+        message:
+          codeFormatRef.current === 'qr'
+            ? 'Pruebe con la etiqueta QR a buena luz y sin recortar el código.'
+            : 'Pruebe con la etiqueta de barras a buena luz y sin recortar el código.',
         color: 'orange',
       })
     } finally {
@@ -203,7 +223,7 @@ export function BarcodeCapture({
         }
         if (cancelled) return
 
-        const reader = createCodeReader()
+        const reader = createCodeReader(codeFormatRef.current)
         stopScanRef.current = startCroppedLiveScan({
           video,
           overlay,
@@ -239,7 +259,7 @@ export function BarcodeCapture({
       cancelled = true
       stop()
     }
-  }, [cameraOpen])
+  }, [cameraOpen, codeFormat])
 
   useEffect(() => {
     if (!cameraOpen || cameraError) return
@@ -266,15 +286,19 @@ export function BarcodeCapture({
       <Modal
         opened={cameraOpen}
         onClose={() => setCameraOpen(false)}
-        title="Escanear código"
+        title={isQr ? 'Escanear código QR' : 'Escanear código de barras'}
         centered
         size="md"
       >
         <Stack gap="sm">
           <Text size="sm" c="dimmed">
-            {closeOnSuccess
-              ? 'Centre el código en el recuadro. Pellizque o use + / − para acercar. Al leerlo se añade al pedido y se cierra la cámara.'
-              : 'Centre el código en el recuadro. Pellizque o use + / − para acercar. Al leerlo se añade solo; puede seguir escaneando o cerrar.'}
+            {isQr
+              ? closeOnSuccess
+                ? 'Centre el QR en el cuadrado. Pellizque o use + / − para acercar. Al leerlo se añade y se cierra la cámara.'
+                : 'Centre el QR en el cuadrado. Pellizque o use + / − para acercar. Al leerlo se añade solo; puede seguir escaneando o cerrar.'
+              : closeOnSuccess
+                ? 'Centre el código de barras en el rectángulo. Pellizque o use + / − para acercar. Al leerlo se añade y se cierra la cámara.'
+                : 'Centre el código de barras en el rectángulo. Pellizque o use + / − para acercar. Al leerlo se añade solo; puede seguir escaneando o cerrar.'}
           </Text>
           {cameraError ? (
             <Text size="sm" c="orange">
@@ -294,7 +318,11 @@ export function BarcodeCapture({
                   playsInline
                   autoPlay
                 />
-                <div ref={overlayRef} className="barcode-viewfinder__frame" aria-hidden>
+                <div
+                  ref={overlayRef}
+                  className={`barcode-viewfinder__frame${isQr ? '' : ' barcode-viewfinder__frame--barcode'}`}
+                  aria-hidden
+                >
                   <span className="barcode-viewfinder__corner barcode-viewfinder__corner--tl" />
                   <span className="barcode-viewfinder__corner barcode-viewfinder__corner--tr" />
                   <span className="barcode-viewfinder__corner barcode-viewfinder__corner--bl" />

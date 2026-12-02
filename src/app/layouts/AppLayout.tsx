@@ -8,7 +8,9 @@ import {
 } from '@mantine/core'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import {
+  IconAdjustmentsHorizontal,
   IconBasket,
+  IconLayersSubtract,
   IconCalendarStats,
   IconCash,
   IconChartBar,
@@ -62,6 +64,13 @@ const NAV: NavItem[] = [
 
   { section: 'Catálogo' },
   { to: '/product-types', label: 'Categorías', permission: FeatureCodes.catalogProductTypes, icon: IconTags },
+  {
+    to: '/catalog-attributes',
+    label: 'Atributos',
+    permission: FeatureCodes.catalogProductTypes,
+    icon: IconAdjustmentsHorizontal,
+  },
+  { to: '/product-models', label: 'Modelos y variantes', permission: FeatureCodes.catalogProducts, icon: IconLayersSubtract },
   { to: '/products', label: 'Productos', permission: FeatureCodes.catalogProducts, icon: IconChefHat },
 
   { section: 'Reportes' },

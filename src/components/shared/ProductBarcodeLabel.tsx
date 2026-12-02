@@ -8,6 +8,7 @@ import {
   generateProductBarcode,
   printBarcodeLabel,
 } from '../../lib/productBarcode'
+import { BarcodeCapture, type ProductCodeScanFormat } from './BarcodeCapture'
 
 type Props = {
   productName: string
@@ -16,6 +17,8 @@ type Props = {
   savedBarcode?: string | null
   onBarcodeChange: (next: string) => void
   disabled?: boolean
+  /** From tenant settings: barcode (1D) or qr. */
+  codeFormat?: ProductCodeScanFormat
 }
 
 export function ProductBarcodeLabel({
@@ -24,12 +27,14 @@ export function ProductBarcodeLabel({
   savedBarcode = null,
   onBarcodeChange,
   disabled = false,
+  codeFormat = 'barcode',
 }: Props) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const code = barcode.trim()
   const persisted = (savedBarcode ?? '').trim()
   const needsSave = Boolean(code) && code !== persisted
+  const isQr = codeFormat === 'qr'
 
   useEffect(() => {
     let cancelled = false
@@ -54,9 +59,22 @@ export function ProductBarcodeLabel({
     onBarcodeChange(next)
     notifications.show({
       title: 'Código generado',
-      message: 'Pulse Guardar antes de imprimir o escanear. Sin Guardar el código no existe en el sistema.',
+      message:
+        'Use Generar solo si la mercancía no trae código de fábrica. Pulse Guardar y luego imprima la etiqueta.',
       color: 'teal',
       autoClose: 5000,
+    })
+  }
+
+  const handleScanned = (raw: string) => {
+    const next = raw.trim()
+    if (!next) return
+    onBarcodeChange(next)
+    notifications.show({
+      title: 'Código capturado',
+      message: 'Pulse Guardar para asociarlo al producto.',
+      color: 'teal',
+      autoClose: 2500,
     })
   }
 
@@ -107,12 +125,27 @@ export function ProductBarcodeLabel({
   return (
     <Stack gap="xs">
       <TextInput
-        label="Código de barras"
-        description="QR imprimible, único por local. Si lo deja vacío al crear, el sistema asigna uno al guardar. Al editar no se regenera solo (use Regenerar solo si va a reimprimir)."
-        placeholder="Vacío = automático al guardar · o EAN / código interno"
+        label={isQr ? 'Código QR / producto' : 'Código de barras'}
+        description={
+          isQr
+            ? 'Escanee el QR de la etiqueta o use Generar si no trae código. Vacío al crear = el sistema asigna uno al guardar.'
+            : 'Escanee el código de fábrica de la prenda (EAN). Use Generar solo si no trae etiqueta. Vacío al crear = automático al guardar.'
+        }
+        placeholder={
+          isQr
+            ? 'Escanee, escriba o deje vacío para automático'
+            : 'Escanee el EAN de fábrica · o vacío = automático'
+        }
         value={barcode}
         disabled={disabled}
         onChange={(e) => onBarcodeChange(e.currentTarget.value)}
+      />
+      <BarcodeCapture
+        size="sm"
+        codeFormat={codeFormat}
+        closeOnSuccess
+        disabled={disabled}
+        onCode={handleScanned}
       />
       {needsSave ? (
         <Alert color="orange" variant="light" py="xs">
@@ -128,7 +161,7 @@ export function ProductBarcodeLabel({
           disabled={disabled}
           onClick={handleGenerate}
         >
-          Generar código
+          Generar para imprimir
         </Button>
         <Button
           type="button"
@@ -183,7 +216,7 @@ export function ProductBarcodeLabel({
         </Box>
       ) : (
         <Text size="xs" c="dimmed">
-          Genere o escriba un código para ver la etiqueta.
+          Escanee el código de la mercancía, genérelo o escríbalo para ver la etiqueta.
         </Text>
       )}
     </Stack>

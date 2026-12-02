@@ -16,7 +16,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api/client'
 import { getApiErrorMessage } from '../../../api/errors'
-import type { ProductListItem } from '../../../api/types'
+import type { ProductListItem, TenantSettings } from '../../../api/types'
+import { BarcodeCapture } from '../../../components/shared/BarcodeCapture'
 import { PageHeader } from '../../../components/shared/PageHeader'
 import { EPaymentMethod, PAYMENT_METHODS } from '../../../lib/enums'
 import { formatMoney } from '../../../lib/money'
@@ -60,6 +61,18 @@ export function CounterSalePage() {
     },
     retry: false,
   })
+
+  const settingsQuery = useQuery({
+    queryKey: ['tenantSettings'],
+    queryFn: async () => {
+      const { data } = await api.get<TenantSettings>('/api/tenant/settings')
+      return data
+    },
+    staleTime: 60_000,
+  })
+
+  const barcodesEnabled = settingsQuery.data?.barcodesEnabled !== false
+  const codeFormat = settingsQuery.data?.productCodeFormat === 1 ? 'qr' : 'barcode'
 
   const subtotal = cart.reduce(
     (sum, line) => sum + Math.round(line.quantity * line.product.unitPrice * 100) / 100,
@@ -148,21 +161,37 @@ export function CounterSalePage() {
       ) : null}
 
       <Paper withBorder p="md" radius="md">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            const code = scan.trim()
-            if (code) scanMutation.mutate(code)
-          }}
-        >
-          <TextInput
-            label="Código de barras"
-            placeholder="Escanee y presione Enter"
-            value={scan}
-            onChange={(event) => setScan(event.currentTarget.value)}
-            autoFocus
-          />
-        </form>
+        <Stack gap="sm">
+          {barcodesEnabled ? (
+            <BarcodeCapture
+              size="md"
+              codeFormat={codeFormat}
+              disabled={shiftMissing || scanMutation.isPending}
+              onCode={(code) => {
+                const value = code.trim()
+                if (!value) return
+                setScan(value)
+                scanMutation.mutate(value)
+              }}
+            />
+          ) : null}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              const code = scan.trim()
+              if (code) scanMutation.mutate(code)
+            }}
+          >
+            <TextInput
+              label={codeFormat === 'qr' ? 'Código QR' : 'Código de barras'}
+              description="Use la cámara o un lector USB; también puede escribir el código y pulsar Enter. El formato se define en Configuración."
+              placeholder="Escanee y presione Enter"
+              value={scan}
+              onChange={(event) => setScan(event.currentTarget.value)}
+              autoFocus
+            />
+          </form>
+        </Stack>
       </Paper>
 
       <Table striped highlightOnHover>

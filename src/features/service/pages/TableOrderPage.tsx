@@ -1851,6 +1851,7 @@ export function TableOrderPage() {
             <div className="table-order-combo">{categoryCombo}</div>
             {settingsQuery.data?.barcodesEnabled !== false ? (
               <BarcodeCapture
+                codeFormat={settingsQuery.data?.productCodeFormat === 1 ? 'qr' : 'barcode'}
                 disabled={menuBusy}
                 onCode={(code) => {
                   void handleBarcodeCode(code)

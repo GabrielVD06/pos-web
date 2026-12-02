@@ -51,8 +51,14 @@ export function startCroppedLiveScan(options: LiveScanOptions): () => void {
       )
       const crop = mapped ? applyDigitalZoom(mapped, getZoom()) : null
       if (crop) {
-        canvas.width = CANVAS_SIZE
-        canvas.height = CANVAS_SIZE
+        const aspect = crop.sw / Math.max(crop.sh, 1)
+        if (aspect >= 1) {
+          canvas.width = CANVAS_SIZE
+          canvas.height = Math.max(120, Math.round(CANVAS_SIZE / aspect))
+        } else {
+          canvas.height = CANVAS_SIZE
+          canvas.width = Math.max(120, Math.round(CANVAS_SIZE * aspect))
+        }
         context.drawImage(
           video,
           crop.sx,
@@ -61,8 +67,8 @@ export function startCroppedLiveScan(options: LiveScanOptions): () => void {
           crop.sh,
           0,
           0,
-          CANVAS_SIZE,
-          CANVAS_SIZE,
+          canvas.width,
+          canvas.height,
         )
         const result = reader.decodeFromCanvas(canvas)
         if (!isCancelled()) onCode(result.getText())
